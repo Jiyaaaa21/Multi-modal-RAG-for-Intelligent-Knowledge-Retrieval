@@ -53,8 +53,11 @@ class ModelsConfig(StrictModel):
     text_encoder: str = "BAAI/bge-m3"
     visual_encoder: str = "vidore/colqwen2.5-v0.2"
     reranker: str = "BAAI/bge-reranker-v2-m3"
+    reranker_max_length: int = Field(default=512, ge=64)
     text_query_prefix: str = ""  # some encoders (e.g. bge-*-en-v1.5) expect an instruction
     batch_size: int = Field(default=32, ge=1)
+    visual_batch_size: int = Field(default=4, ge=1)  # images are memory-heavy on a T4
+    visual_max_tokens: int = Field(default=768, ge=64)  # caps patches per image
     device: str = "auto"  # "auto", "cpu" or "cuda"
 
 

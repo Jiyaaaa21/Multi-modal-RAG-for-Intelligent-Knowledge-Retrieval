@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import urllib.request
+import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,7 @@ from intelligent_rag.schema import Element, ElementType
 logger = logging.getLogger(__name__)
 
 BASE_URL = "https://raw.githubusercontent.com/MMDocRAG/MMDocRAG/main/dataset/"
+HF_REPO_ID = "MMDocIR/MMDocRAG"  # images.zip (about 2.2 GB) lives on Hugging Face
 SPLITS = ("dev", "evaluation")
 QUOTE_COUNTS = (15, 20)
 ALL_FILES = tuple(f"{split}_{count}.jsonl" for split in SPLITS for count in QUOTE_COUNTS)
@@ -50,6 +52,37 @@ def download_mmdocrag(data_dir: Path) -> None:
             continue
         logger.info("Downloading %s", file_name)
         urllib.request.urlretrieve(BASE_URL + file_name, target)
+
+
+def download_mmdocrag_images(zip_dir: Path, extract_dir: Path) -> Path:
+    """Download images.zip into ``zip_dir`` and unpack it into ``extract_dir``.
+
+    The two folders can differ on purpose. On Colab, keep the zip on Drive so
+    it is downloaded once, but unpack to the local disk: writing thousands of
+    small files to Drive is very slow. Returns the folder that image paths
+    (such as "images/doc_image4.jpg") are relative to.
+    """
+    from huggingface_hub import hf_hub_download
+
+    if (extract_dir / "images").is_dir():
+        return extract_dir
+
+    logger.info("Fetching images.zip from %s", HF_REPO_ID)
+    zip_path = hf_hub_download(
+        repo_id=HF_REPO_ID,
+        filename="images.zip",
+        repo_type="dataset",
+        local_dir=zip_dir,
+    )
+
+    logger.info("Unpacking images to %s", extract_dir)
+    extract_dir.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zip_path) as archive:
+        archive.extractall(extract_dir)
+
+    if not (extract_dir / "images").is_dir():
+        raise RuntimeError(f"Expected an 'images' folder inside {extract_dir} after unpacking")
+    return extract_dir
 
 
 def load_mmdocrag(data_dir: Path, split: str = "evaluation", num_quotes: int = 20) -> Benchmark:

@@ -4,6 +4,7 @@ Usage:
     python scripts/run_experiment.py --experiment b1_bm25 --download
     python scripts/run_experiment.py --experiment b2_dense --setting candidates
     python scripts/run_experiment.py --experiment b4a_hybrid_rrf --split dev --limit 200
+    python scripts/run_experiment.py --experiment b3_colqwen --image-root /content/mmdocrag
 
 Results go to results/<experiment>/<benchmark>_<setting>/:
     summary.json      averaged metrics, latency, breakdown by question type
@@ -15,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import logging
 import sys
 from pathlib import Path
 
@@ -24,6 +24,7 @@ from intelligent_rag.evaluation.datasets.base import SearchSetting
 from intelligent_rag.evaluation.datasets.mmdocrag import download_mmdocrag, load_mmdocrag
 from intelligent_rag.evaluation.runner import evaluate_retriever
 from intelligent_rag.retrieval.pipeline import build_retriever
+from intelligent_rag.runtime import configure_logging
 
 DEFAULT_DATA_DIR = PROJECT_ROOT / "data" / "benchmarks" / "mmdocrag"
 HEADLINE_METRICS = ("recall@5", "full_evidence@5", "mrr", "ndcg@10", "visual_recall@5")
@@ -31,14 +32,14 @@ HEADLINE_METRICS = ("recall@5", "full_evidence@5", "mrr", "ndcg@10", "visual_rec
 
 def main() -> int:
     args = _parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    configure_logging()
 
     config = load_config(args.experiment)
     if args.download:
         download_mmdocrag(args.data_dir)
 
     benchmark = load_mmdocrag(args.data_dir, split=args.split, num_quotes=args.num_quotes)
-    retriever = build_retriever(config)
+    retriever = build_retriever(config, image_root=args.image_root or args.data_dir)
     setting = SearchSetting(args.setting)
 
     per_query, summary = evaluate_retriever(retriever, benchmark, setting, limit=args.limit)
@@ -65,6 +66,11 @@ def _parse_args() -> argparse.Namespace:
         choices=[s.value for s in SearchSetting],
     )
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
+    parser.add_argument(
+        "--image-root",
+        type=Path,
+        help="Folder containing MMDocRAG's images/ folder. Defaults to --data-dir.",
+    )
     parser.add_argument("--limit", type=int, help="Only run the first N queries (for testing).")
     parser.add_argument("--download", action="store_true", help="Download data if missing.")
     return parser.parse_args()
@@ -82,6 +88,7 @@ def _save_run(run_dir: Path, per_query: list[dict], summary: dict, config_json: 
 def _print_headline(summary: dict, run_dir: Path) -> None:
     print(f"\n{summary['experiment']} | {summary['benchmark']} | {summary['setting']}")
     print(f"{summary['num_queries']} queries, mean latency {summary['latency_ms']['mean']} ms")
+    print(f"Index build time (s): {summary['index_build_seconds']}")
     for name in HEADLINE_METRICS:
         print(f"  {name:<18} {summary['metrics'][name]}")
     print(f"Saved to {run_dir}")

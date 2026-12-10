@@ -8,6 +8,7 @@ baseline, so every other method has to beat it to justify its cost.
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Collection, Sequence
 
 from rank_bm25 import BM25Okapi
@@ -39,8 +40,10 @@ class BM25Retriever(Retriever):
 
         # An empty token list breaks BM25's length normalisation, so empty
         # elements get a placeholder token that no query will match.
+        started = time.perf_counter()
         corpus = [tokenize(element.text) or ["<empty>"] for element in elements]
         self._bm25 = BM25Okapi(corpus, k1=self.k1, b=self.b)
+        self.build_seconds = time.perf_counter() - started
         self._element_ids = [element.element_id for element in elements]
         self._position = {element_id: i for i, element_id in enumerate(self._element_ids)}
 

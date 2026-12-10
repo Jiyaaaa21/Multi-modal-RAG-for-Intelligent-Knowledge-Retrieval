@@ -5,7 +5,9 @@ Usage:
         results/b1_bm25/mmdocrag-evaluation-20_document \
         results/b4a_hybrid_rrf/mmdocrag-evaluation-20_document
 
-Only queries present in both runs are compared, matched by query id.
+Only queries present in both runs are compared, matched by query id. For
+metrics that do not apply to every query (visual_recall is empty when a
+question has no image evidence), those queries are left out of that row.
 """
 
 from __future__ import annotations
@@ -35,17 +37,25 @@ def main() -> int:
         return 1
 
     print(f"A: {args.run_a}\nB: {args.run_b}\n{len(shared)} shared queries\n")
-    print(f"{'metric':<18}{'A':>8}{'B':>8}{'B-A':>9}   {'95% CI':<19}{'p':>7}")
+    print(f"{'metric':<18}{'A':>8}{'B':>8}{'B-A':>9}   {'95% CI':<19}{'p':>7}{'n':>6}")
     for metric in args.metrics:
+        usable = [
+            q
+            for q in shared
+            if rows_a[q].get(metric) is not None and rows_b[q].get(metric) is not None
+        ]
+        if not usable:
+            print(f"{metric:<18}  no queries have this metric in both runs")
+            continue
         result = paired_bootstrap(
-            [rows_a[q][metric] for q in shared],
-            [rows_b[q][metric] for q in shared],
+            [rows_a[q][metric] for q in usable],
+            [rows_b[q][metric] for q in usable],
         )
         marker = " *" if result.significant else ""
         ci = f"[{result.ci_low:+.4f}, {result.ci_high:+.4f}]"
         print(
             f"{metric:<18}{result.mean_a:>8.4f}{result.mean_b:>8.4f}"
-            f"{result.difference:>+9.4f}   {ci:<19}{result.p_value:>7.4f}{marker}"
+            f"{result.difference:>+9.4f}   {ci:<19}{result.p_value:>7.4f}{len(usable):>6}{marker}"
         )
     print("\n* p < 0.05 (one-sided: B better than A)")
     return 0

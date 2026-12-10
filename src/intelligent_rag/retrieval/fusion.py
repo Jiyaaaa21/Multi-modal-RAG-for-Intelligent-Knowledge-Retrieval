@@ -71,3 +71,9 @@ class FusionRetriever(Retriever):
             for retriever in self.retrievers
         ]
         return reciprocal_rank_fusion(rankings, k=self.rrf_k, top_k=top_k)
+
+    def indexing_cost(self) -> dict[str, float | None]:
+        cost: dict[str, float | None] = {}
+        for retriever in self.retrievers:
+            cost.update(retriever.indexing_cost())
+        return cost

@@ -1,0 +1,8 @@
+# B4: the strong text baseline. BM25 + dense fused with RRF, then the
+# cross-encoder reranks the top 30. The proposed method must beat this.
+experiment_name: b4_hybrid
+
+retrieval:
+  retrievers: [bm25, dense]
+  use_reranker: true
+  rerank_top_n: 30

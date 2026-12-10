@@ -27,6 +27,11 @@ class Retriever(ABC):
 
     name: str = "retriever"
 
+    # Seconds of real compute spent building the index. When an index comes
+    # from a cache, retrievers report the original build time, not load time,
+    # so cost comparisons (RQ3) stay honest across repeated runs.
+    build_seconds: float | None = None
+
     @abstractmethod
     def index(self, elements: Sequence[Element]) -> None:
         """Build the index. Calling it again replaces the previous index."""
@@ -43,6 +48,10 @@ class Retriever(ABC):
         ``allowed_ids`` limits the search to a subset of the index, for
         example one document's elements, or a benchmark's candidate list.
         """
+
+    def indexing_cost(self) -> dict[str, float | None]:
+        """Build time per component. Composite retrievers merge their parts."""
+        return {self.name: self.build_seconds}
 
 
 def top_k_from_scores(

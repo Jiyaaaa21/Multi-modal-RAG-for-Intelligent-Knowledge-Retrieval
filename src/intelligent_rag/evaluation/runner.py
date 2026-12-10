@@ -80,7 +80,8 @@ def evaluate_retriever(
             "benchmark": benchmark.name,
             "setting": setting.value,
             "num_queries": len(per_query),
-            "indexing_seconds": round(indexing_seconds, 2),
+            "indexing_seconds": round(indexing_seconds, 2),  # this run, cache loads included
+            "index_build_seconds": retriever.indexing_cost(),  # real compute, from caches too
         }
     )
     return per_query, summary

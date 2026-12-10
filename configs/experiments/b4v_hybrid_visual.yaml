@@ -1,0 +1,8 @@
+# B4v (optional): BM25 + dense + ColQwen fused with RRF, no reranker.
+# Compare with b4a_hybrid_rrf to see what searching images directly adds.
+# No reranker here: it reads text only and would judge images by their
+# descriptions, undoing what ColQwen contributes.
+experiment_name: b4v_hybrid_visual
+
+retrieval:
+  retrievers: [bm25, dense, colqwen]

@@ -29,6 +29,7 @@ from pathlib import Path
 from intelligent_rag.config import load_config
 from intelligent_rag.ingestion.parser import build_converter, parse_pdf
 from intelligent_rag.ingestion.renderer import render_document_images
+from intelligent_rag.runtime import configure_logging
 from intelligent_rag.schema import make_doc_id
 
 logger = logging.getLogger("ingest")
@@ -36,7 +37,7 @@ logger = logging.getLogger("ingest")
 
 def main() -> int:
     args = _parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    configure_logging()
 
     overrides = {"ingestion": {"max_pages": args.max_pages}} if args.max_pages else None
     config = load_config(args.experiment, overrides=overrides)

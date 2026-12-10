@@ -1,0 +1,6 @@
+# B3: ColQwen visual retrieval on figure and table images only.
+# It never returns text, so judge it mainly by visual_recall.
+experiment_name: b3_colqwen
+
+retrieval:
+  retrievers: [colqwen]

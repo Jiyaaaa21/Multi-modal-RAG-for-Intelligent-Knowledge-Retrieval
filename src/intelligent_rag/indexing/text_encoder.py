@@ -12,7 +12,9 @@ then skips straight to scoring.
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
+import time
 from collections.abc import Collection, Sequence
 from pathlib import Path
 from typing import Protocol
@@ -20,6 +22,7 @@ from typing import Protocol
 import numpy as np
 
 from intelligent_rag.retrieval.base import Retriever, ScoredElement, top_k_from_scores
+from intelligent_rag.runtime import resolve_device
 from intelligent_rag.schema import Element
 
 logger = logging.getLogger(__name__)
@@ -33,11 +36,9 @@ class TextEncoder(Protocol):
 
 def load_sentence_encoder(model_name: str, device: str = "auto") -> TextEncoder:
     """Load a sentence-transformers model, picking the GPU when one is available."""
-    import torch
     from sentence_transformers import SentenceTransformer
 
-    if device == "auto":
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = resolve_device(device)
     logger.info("Loading %s on %s", model_name, device)
     return SentenceTransformer(model_name, device=device)
 
@@ -74,14 +75,19 @@ class DenseRetriever(Retriever):
         if cache_path is not None and cache_path.exists():
             logger.info("Loading cached embeddings from %s", cache_path)
             self._embeddings = np.load(cache_path)
+            self.build_seconds = _read_build_seconds(cache_path)
             return
 
         logger.info("Embedding %d elements with %s", len(texts), self.model_name)
+        started = time.perf_counter()
         self._embeddings = self._encode(texts, show_progress_bar=True)
+        self.build_seconds = time.perf_counter() - started
 
         if cache_path is not None:
             cache_path.parent.mkdir(parents=True, exist_ok=True)
             np.save(cache_path, self._embeddings)
+            metadata = {"model": self.model_name, "build_seconds": self.build_seconds}
+            cache_path.with_suffix(".json").write_text(json.dumps(metadata), encoding="utf-8")
 
     def search(
         self,
@@ -125,3 +131,11 @@ class DenseRetriever(Retriever):
             digest.update(text.encode("utf-8"))
         safe_model = self.model_name.replace("/", "__")
         return self.cache_dir / "embeddings" / f"{safe_model}_{digest.hexdigest()[:16]}.npy"
+
+
+def _read_build_seconds(cache_path: Path) -> float | None:
+    """Build time saved next to the cache. Caches made before this existed return None."""
+    metadata_path = cache_path.with_suffix(".json")
+    if not metadata_path.exists():
+        return None
+    return json.loads(metadata_path.read_text(encoding="utf-8")).get("build_seconds")

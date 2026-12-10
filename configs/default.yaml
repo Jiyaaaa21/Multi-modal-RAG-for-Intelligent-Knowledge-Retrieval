@@ -20,8 +20,11 @@ models:
   text_encoder: BAAI/bge-m3
   visual_encoder: vidore/colqwen2.5-v0.2
   reranker: BAAI/bge-reranker-v2-m3
+  reranker_max_length: 512
   text_query_prefix: ""
   batch_size: 32
+  visual_batch_size: 4
+  visual_max_tokens: 768
   device: auto
 
 retrieval:

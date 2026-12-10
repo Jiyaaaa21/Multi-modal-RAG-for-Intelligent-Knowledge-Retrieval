@@ -33,8 +33,9 @@ index = [
     "qdrant-client>=1.9",
 ]
 visual = [
-    "torch>=2.1",
-    "colpali-engine>=0.3",
+    "torch>=2.2",
+    "pillow>=10.0",
+    "colpali-engine>=0.3.18",
 ]
 app = [
     "fastapi>=0.110",
