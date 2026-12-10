@@ -1,0 +1,42 @@
+# Base settings for every run.
+# Experiment files in configs/experiments/ override only what they change.
+
+experiment_name: default
+seed: 42
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  cache_dir: data/cache
+  results_dir: results
+
+ingestion:
+  ocr_enabled: true
+  render_dpi: 144
+  describe_figures: false
+  max_pages: null
+
+models:
+  text_encoder: BAAI/bge-m3
+  visual_encoder: vidore/colqwen2.5-v0.2
+  reranker: BAAI/bge-reranker-v2-m3
+  device: auto
+
+retrieval:
+  retrievers: [bm25, dense]
+  top_k: 10
+  candidates_per_retriever: 50
+  rrf_k: 60
+  use_reranker: true
+  rerank_top_n: 30
+
+graph:
+  enabled: false
+  confidence_threshold: 0.5
+  expansion_weight: 0.3
+  max_hops: 1
+
+generation:
+  backend: api
+  max_context_tokens: 6000
+  temperature: 0.0

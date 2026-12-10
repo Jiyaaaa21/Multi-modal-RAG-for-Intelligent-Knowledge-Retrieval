@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Environments and secrets
+.venv/
+.env
+# Virtual environments
+/venv/
+/.venv/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data and outputs: large and regenerable, so keep only the folder markers
+data/**
+!data/**/
+!data/**/.gitkeep
+results/**
+!results/.gitkeep
+
+# Model weights and local vector stores
+models/
+qdrant_storage/
+*.pt
+*.bin
+*.safetensors

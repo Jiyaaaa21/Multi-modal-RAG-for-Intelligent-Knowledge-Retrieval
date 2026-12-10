@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "intelligent-rag"
+version = "0.1.0"
+description = "Multimodal RAG for intelligent knowledge retrieval over heterogeneous documents."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Your Name" }]
+
+# Core dependencies only. Heavy libraries live in the optional groups below,
+# so the package installs quickly and each machine pulls only what it needs.
+dependencies = [
+    "pydantic>=2.5",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0",
+    "numpy>=1.24",
+    "networkx>=3.1",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+parse = [
+    "docling>=2.0",
+    "pymupdf>=1.24.3",
+]
+index = [
+    "rank-bm25>=0.2.2",
+    "sentence-transformers>=2.7",
+    "FlagEmbedding>=1.2",
+    "qdrant-client>=1.9",
+]
+visual = [
+    "torch>=2.1",
+    "colpali-engine>=0.3",
+]
+app = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "python-multipart>=0.0.9",
+    "streamlit>=1.33",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.4",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
