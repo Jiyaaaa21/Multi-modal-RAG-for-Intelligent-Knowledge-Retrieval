@@ -20,6 +20,8 @@ models:
   text_encoder: BAAI/bge-m3
   visual_encoder: vidore/colqwen2.5-v0.2
   reranker: BAAI/bge-reranker-v2-m3
+  text_query_prefix: ""
+  batch_size: 32
   device: auto
 
 retrieval:
@@ -27,7 +29,7 @@ retrieval:
   top_k: 10
   candidates_per_retriever: 50
   rrf_k: 60
-  use_reranker: true
+  use_reranker: false
   rerank_top_n: 30
 
 graph:

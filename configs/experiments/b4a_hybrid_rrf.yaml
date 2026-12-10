@@ -1,0 +1,7 @@
+# B4a: BM25 + dense, fused with reciprocal rank fusion, no reranker.
+# B4 (step 3b) is this plus the cross-encoder reranker. Keeping both rows
+# shows how much the reranker alone adds.
+experiment_name: b4a_hybrid_rrf
+
+retrieval:
+  retrievers: [bm25, dense]

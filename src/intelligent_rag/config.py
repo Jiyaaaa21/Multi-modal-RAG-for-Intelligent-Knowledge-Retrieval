@@ -53,6 +53,8 @@ class ModelsConfig(StrictModel):
     text_encoder: str = "BAAI/bge-m3"
     visual_encoder: str = "vidore/colqwen2.5-v0.2"
     reranker: str = "BAAI/bge-reranker-v2-m3"
+    text_query_prefix: str = ""  # some encoders (e.g. bge-*-en-v1.5) expect an instruction
+    batch_size: int = Field(default=32, ge=1)
     device: str = "auto"  # "auto", "cpu" or "cuda"
 
 
@@ -61,7 +63,7 @@ class RetrievalConfig(StrictModel):
     top_k: int = Field(default=10, ge=1)
     candidates_per_retriever: int = Field(default=50, ge=1)
     rrf_k: int = Field(default=60, ge=1)  # constant in reciprocal rank fusion
-    use_reranker: bool = True
+    use_reranker: bool = False
     rerank_top_n: int = Field(default=30, ge=1)
 
 

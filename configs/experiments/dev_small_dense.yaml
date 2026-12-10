@@ -1,0 +1,10 @@
+# Laptop-friendly variant of B2 for quick checks on a CPU.
+# Not a reported baseline; use b2_dense for paper results.
+experiment_name: dev_small_dense
+
+models:
+  text_encoder: BAAI/bge-small-en-v1.5
+  text_query_prefix: "Represent this sentence for searching relevant passages: "
+
+retrieval:
+  retrievers: [dense]

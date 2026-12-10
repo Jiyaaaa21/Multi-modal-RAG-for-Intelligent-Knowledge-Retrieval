@@ -1,0 +1,5 @@
+# B2: dense text retrieval only (BGE-M3).
+experiment_name: b2_dense
+
+retrieval:
+  retrievers: [dense]

@@ -1,0 +1,5 @@
+# B1: keyword retrieval only.
+experiment_name: b1_bm25
+
+retrieval:
+  retrievers: [bm25]
