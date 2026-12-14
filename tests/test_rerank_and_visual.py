@@ -7,6 +7,7 @@ anywhere in a second, without downloading weights or needing a GPU.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -161,3 +162,14 @@ def test_indexing_cost_survives_cache_and_fusion(tmp_path):
     fusion.index(TEXT_ELEMENTS)
     reranked = RerankingRetriever(fusion, WordOverlapScorer())
     assert set(reranked.indexing_cost()) == {"bm25", "dense"}
+
+
+def test_visual_cache_name_keeps_dotted_model_name(tmp_path, image_elements):
+    retriever = VisualRetriever(
+        ColourEncoder(), "vidore/colqwen2.5-v0.2", tmp_path, cache_dir=tmp_path / "cache"
+    )
+    retriever.index(image_elements)
+    names = sorted(p.name for p in (tmp_path / "cache" / "visual").iterdir())
+    assert len(names) == 2
+    assert all(name.startswith("vidore__colqwen2.5-v0.2_") for name in names)
+    assert {Path(name).suffix for name in names} == {".npy", ".json"}

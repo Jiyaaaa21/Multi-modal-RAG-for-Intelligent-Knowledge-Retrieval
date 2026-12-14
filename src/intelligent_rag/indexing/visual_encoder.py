@@ -117,7 +117,7 @@ class VisualRetriever(Retriever):
             raise ValueError("No elements with images to index")
 
         cache_path = self._cache_path(visual)
-        if cache_path is not None and cache_path.with_suffix(".json").exists():
+        if cache_path is not None and _with_extension(cache_path, ".json").exists():
             self._load_cache(cache_path)
             return
 
@@ -191,22 +191,31 @@ class VisualRetriever(Retriever):
         path.parent.mkdir(parents=True, exist_ok=True)
         ids = list(self._vectors)
         lengths = [len(self._vectors[i]) for i in ids]
-        np.save(path.with_suffix(".npy"), np.concatenate([self._vectors[i] for i in ids]))
+        np.save(_with_extension(path, ".npy"), np.concatenate([self._vectors[i] for i in ids]))
         metadata = {
             "model": self.model_name,
             "element_ids": ids,
             "lengths": lengths,
             "build_seconds": self.build_seconds,
         }
-        path.with_suffix(".json").write_text(json.dumps(metadata), encoding="utf-8")
+        _with_extension(path, ".json").write_text(json.dumps(metadata), encoding="utf-8")
 
     def _load_cache(self, path: Path) -> None:
         logger.info("Loading cached image embeddings from %s", path)
-        metadata = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
-        flat = np.load(path.with_suffix(".npy"))
+        metadata = json.loads(_with_extension(path, ".json").read_text(encoding="utf-8"))
+        flat = np.load(_with_extension(path, ".npy"))
         offsets = np.cumsum([0, *metadata["lengths"]])
         self._vectors = {
             element_id: flat[offsets[i] : offsets[i + 1]]
             for i, element_id in enumerate(metadata["element_ids"])
         }
         self.build_seconds = metadata.get("build_seconds")
+
+
+def _with_extension(path: Path, extension: str) -> Path:
+    """Append an extension without treating dots in the name as one.
+
+    ``Path.with_suffix`` would turn "colqwen2.5-v0.2_<hash>" into
+    "colqwen2.5-v0.npy", silently dropping the hash.
+    """
+    return path.parent / f"{path.name}{extension}"
