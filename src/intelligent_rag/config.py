@@ -54,6 +54,7 @@ class ModelsConfig(StrictModel):
     visual_encoder: str = "vidore/colqwen2.5-v0.2"
     reranker: str = "BAAI/bge-reranker-v2-m3"
     reranker_max_length: int = Field(default=512, ge=64)
+    reranker_fp16: bool = True  # half precision on GPU: much faster, same ranking quality
     text_query_prefix: str = ""  # some encoders (e.g. bge-*-en-v1.5) expect an instruction
     batch_size: int = Field(default=32, ge=1)
     visual_batch_size: int = Field(default=4, ge=1)  # images are memory-heavy on a T4
@@ -67,18 +68,40 @@ class RetrievalConfig(StrictModel):
     candidates_per_retriever: int = Field(default=50, ge=1)
     rrf_k: int = Field(default=60, ge=1)  # constant in reciprocal rank fusion
     use_reranker: bool = False
+    visual_slots: int = Field(default=0, ge=0)  # extra ColQwen images added as candidates
     rerank_top_n: int = Field(default=30, ge=1)
 
 
 class GraphConfig(StrictModel):
+    """Settings for evidence-link expansion (the proposed method).
+
+    For each seed u (a top-ranked result) and each linked element v:
+
+        score(v) = max over seeds u of  alpha_r * proximity(u, v) / rank(u)
+
+    alpha_r is the weight of the link type, proximity is 1 for elements within
+    ``near_window`` blocks and ``far_factor`` otherwise, and rank(u) is the
+    seed's rank within its own source. Elements scoring at least
+    ``min_score`` are added, best first, up to ``max_expansion`` of them.
+    The reranker then judges the enlarged candidate list.
+    """
+
     enabled: bool = False  # the proposed method switches this on
     edge_types: list[EdgeType] = Field(
-        default_factory=lambda: [t for t in EdgeType if t.is_parser_derived]
+        default_factory=lambda: [EdgeType.SAME_PAGE, EdgeType.ADJACENT_PAGE, EdgeType.CAPTION_OF]
     )
-    edge_weights: dict[EdgeType, float] = Field(default_factory=dict)  # alpha_r; missing = 1.0
-    confidence_threshold: float = Field(default=0.5, ge=0.0, le=1.0)  # tau
-    expansion_weight: float = Field(default=0.3, ge=0.0)  # lambda
-    max_hops: int = Field(default=1, ge=1, le=3)
+    edge_weights: dict[EdgeType, float] = Field(
+        default_factory=lambda: {
+            EdgeType.SAME_PAGE: 1.0,
+            EdgeType.ADJACENT_PAGE: 0.5,
+            EdgeType.CAPTION_OF: 1.0,
+        }
+    )
+    near_window: int = Field(default=2, ge=0)
+    far_factor: float = Field(default=0.5, ge=0.0, le=1.0)
+    num_seeds: int = Field(default=5, ge=1)
+    min_score: float = Field(default=0.1, ge=0.0)  # tau: the confidence gate
+    max_expansion: int = Field(default=15, ge=0)
 
 
 class GenerationConfig(StrictModel):
@@ -158,3 +181,22 @@ def _deep_merge(base: dict[str, Any], update: dict[str, Any]) -> dict[str, Any]:
         else:
             merged[key] = value
     return merged
+
+
+def parse_overrides(assignments: list[str]) -> dict[str, Any]:
+    """Turn ["graph.num_seeds=3", "retrieval.visual_slots=10"] into a nested dict.
+
+    Values are read as YAML, so numbers, booleans and lists work:
+    "graph.edge_types=[same_page]".
+    """
+    overrides: dict[str, Any] = {}
+    for assignment in assignments:
+        if "=" not in assignment:
+            raise ValueError(f"Override must look like key=value, got '{assignment}'")
+        dotted_key, raw_value = assignment.split("=", 1)
+        *parents, leaf = dotted_key.strip().split(".")
+        target = overrides
+        for parent in parents:
+            target = target.setdefault(parent, {})
+        target[leaf] = yaml.safe_load(raw_value)
+    return overrides

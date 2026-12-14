@@ -1,0 +1,9 @@
+# B5: B4 plus 10 reserved candidate places for ColQwen images, then rerank.
+# The simple fix for B4v's problem; the proposed method must beat it.
+experiment_name: b5_slots
+
+retrieval:
+  retrievers: [bm25, dense]
+  visual_slots: 10
+  use_reranker: true
+  rerank_top_n: 30

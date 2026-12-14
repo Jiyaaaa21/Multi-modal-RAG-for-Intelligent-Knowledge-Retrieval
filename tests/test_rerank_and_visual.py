@@ -102,6 +102,14 @@ def test_reranker_reorders_first_stage_results():
     assert reranker.name == "bm25+rerank"
 
 
+def test_reranker_records_candidate_counts():
+    reranker = RerankingRetriever(BM25Retriever(), WordOverlapScorer(), top_n=2)
+    reranker.index(TEXT_ELEMENTS)
+    reranker.search("solar", top_k=1)
+    reranker.search("wind", top_k=1)
+    assert reranker.candidate_counts == [2, 2]
+
+
 def test_reranker_respects_allowed_ids():
     reranker = RerankingRetriever(BM25Retriever(), WordOverlapScorer(), top_n=3)
     reranker.index(TEXT_ELEMENTS)

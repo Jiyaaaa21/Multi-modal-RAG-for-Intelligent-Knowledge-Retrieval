@@ -16,10 +16,17 @@ from intelligent_rag.schema import Element
 
 @dataclass(frozen=True)
 class ScoredElement:
-    """An element id with its retrieval score. Higher scores rank first."""
+    """An element id with its retrieval score. Higher scores rank first.
+
+    ``source`` and ``source_rank`` record which stage added a result and its
+    rank there, e.g. ("visual", 2) for ColQwen's second image. Graph expansion
+    uses them to pick seeds from each source fairly.
+    """
 
     element_id: str
     score: float
+    source: str = ""
+    source_rank: int | None = None
 
 
 class Retriever(ABC):

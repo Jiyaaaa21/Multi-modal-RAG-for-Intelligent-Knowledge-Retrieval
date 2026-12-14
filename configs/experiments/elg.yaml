@@ -1,0 +1,14 @@
+# Proposed method (ELG: evidence-link graph expansion).
+# B5 candidates, plus up to 15 elements linked to the top seeds of each
+# source by document structure, then the reranker orders everything.
+# Tune graph settings on the dev split only.
+experiment_name: elg
+
+retrieval:
+  retrievers: [bm25, dense]
+  visual_slots: 10
+  use_reranker: true
+  rerank_top_n: 30
+
+graph:
+  enabled: true

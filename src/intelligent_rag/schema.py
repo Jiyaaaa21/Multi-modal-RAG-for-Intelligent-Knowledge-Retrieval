@@ -43,6 +43,8 @@ class EdgeType(str, Enum):
     SAME_SECTION = "same_section"  # elements under the same heading
     NEXT_IN_ORDER = "next_in_order"  # neighbours in reading order
     ON_PAGE = "on_page"  # element -> its page node
+    SAME_PAGE = "same_page"  # two elements printed on the same page
+    ADJACENT_PAGE = "adjacent_page"  # elements on consecutive pages
     SEMANTIC = "semantic"  # embedding similarity, the one non-parser link
 
     @property

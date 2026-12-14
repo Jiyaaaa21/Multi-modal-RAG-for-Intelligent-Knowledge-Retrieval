@@ -84,6 +84,9 @@ def evaluate_retriever(
             "index_build_seconds": retriever.indexing_cost(),  # real compute, from caches too
         }
     )
+    counts = getattr(retriever, "candidate_counts", None)
+    if counts:
+        summary["mean_candidates_reranked"] = round(mean(counts), 2)
     return per_query, summary
 
 

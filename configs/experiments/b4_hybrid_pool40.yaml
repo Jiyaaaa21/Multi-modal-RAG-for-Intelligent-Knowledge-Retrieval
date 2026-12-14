@@ -1,0 +1,7 @@
+# Control for B5: B4 reranking 40 candidates (B5 reranks 30 text + 10 images).
+experiment_name: b4_hybrid_pool40
+
+retrieval:
+  retrievers: [bm25, dense]
+  use_reranker: true
+  rerank_top_n: 40

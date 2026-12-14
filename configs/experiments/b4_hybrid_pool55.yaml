@@ -1,0 +1,9 @@
+# Control for the proposed method: B4 reranking 55 candidates instead of 30.
+# ELG reranks up to 30 text + 10 images + 15 graph candidates = 55. If ELG
+# only beats B4 because the reranker sees more candidates, this run shows it.
+experiment_name: b4_hybrid_pool55
+
+retrieval:
+  retrievers: [bm25, dense]
+  use_reranker: true
+  rerank_top_n: 55

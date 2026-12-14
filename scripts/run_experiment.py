@@ -5,6 +5,8 @@ Usage:
     python scripts/run_experiment.py --experiment b2_dense --setting candidates
     python scripts/run_experiment.py --experiment b4a_hybrid_rrf --split dev --limit 200
     python scripts/run_experiment.py --experiment b3_colqwen --image-root /content/mmdocrag
+    python scripts/run_experiment.py --experiment elg --split dev --limit 500 \
+        --set graph.num_seeds=3 --name elg_seeds3
 
 Results go to results/<experiment>/<benchmark>_<setting>/:
     summary.json      averaged metrics, latency, breakdown by question type
@@ -19,7 +21,7 @@ import json
 import sys
 from pathlib import Path
 
-from intelligent_rag.config import PROJECT_ROOT, load_config
+from intelligent_rag.config import PROJECT_ROOT, load_config, parse_overrides
 from intelligent_rag.evaluation.datasets.base import SearchSetting
 from intelligent_rag.evaluation.datasets.mmdocrag import download_mmdocrag, load_mmdocrag
 from intelligent_rag.evaluation.runner import evaluate_retriever
@@ -34,7 +36,10 @@ def main() -> int:
     args = _parse_args()
     configure_logging()
 
-    config = load_config(args.experiment)
+    overrides = parse_overrides(args.set)
+    if args.name:
+        overrides["experiment_name"] = args.name
+    config = load_config(args.experiment, overrides=overrides or None)
     if args.download:
         download_mmdocrag(args.data_dir)
 
@@ -73,6 +78,14 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--limit", type=int, help="Only run the first N queries (for testing).")
     parser.add_argument("--download", action="store_true", help="Download data if missing.")
+    parser.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="Override a setting, e.g. --set graph.num_seeds=3 (repeatable).",
+    )
+    parser.add_argument("--name", help="Save results under this name instead of the config's.")
     return parser.parse_args()
 
 
@@ -89,6 +102,8 @@ def _print_headline(summary: dict, run_dir: Path) -> None:
     print(f"\n{summary['experiment']} | {summary['benchmark']} | {summary['setting']}")
     print(f"{summary['num_queries']} queries, mean latency {summary['latency_ms']['mean']} ms")
     print(f"Index build time (s): {summary['index_build_seconds']}")
+    if "mean_candidates_reranked" in summary:
+        print(f"Candidates reranked per query: {summary['mean_candidates_reranked']}")
     for name in HEADLINE_METRICS:
         print(f"  {name:<18} {summary['metrics'][name]}")
     print(f"Saved to {run_dir}")
